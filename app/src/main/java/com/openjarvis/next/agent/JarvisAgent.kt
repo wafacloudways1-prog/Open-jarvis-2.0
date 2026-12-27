@@ -16,6 +16,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 
 /**
  * Central AI planning & orchestration engine.
@@ -169,7 +170,10 @@ class JarvisAgent(
             JarvisRuntimeState.setOrbState(OrbState.EXECUTING, "Executing ${plan.intent}...")
         }
 
-        for (step in plan.actions) {
+        for ((index, step) in plan.actions.withIndex()) {
+            if (index > 0 && plan.actions[index - 1].type == "OPEN_APP" && step.type == "SCROLL") {
+                delay(900L)
+            }
             repository.logEvent(
                 stage = "EXECUTION",
                 message = "Step: ${step.type}${if (step.description.isNotBlank()) " — ${step.description}" else ""}",
@@ -192,6 +196,7 @@ class JarvisAgent(
                     else -> "DENIED"
                 }
             )
+            if (!result.success || result.awaitingConfirmation) break
         }
 
         val finalReply = when {

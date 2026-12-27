@@ -47,6 +47,7 @@ class VoiceEngine(
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var wakeModeLoopActive = false
+    private var awaitingCommandAfterWake = false
     private var currentRmsSamples = mutableListOf<Float>()
     private var lastSettings = JarvisSettings()
 
@@ -92,7 +93,12 @@ class VoiceEngine(
                                 )
                             }
                             if (wakeModeLoopActive && !lastSettings.micPaused) {
-                                scheduleWakeRestart(350L)
+                                if (awaitingCommandAfterWake) {
+                                    awaitingCommandAfterWake = false
+                                    beginListening(isWakeCheck = false)
+                                } else {
+                                    scheduleWakeRestart(350L)
+                                }
                             }
                         }
                     }
@@ -236,8 +242,9 @@ class VoiceEngine(
 
                     override fun onError(error: Int) {
                         JarvisRuntimeState.setMicActive(false)
-                        if (isWakeCheck && wakeModeLoopActive && !lastSettings.micPaused) {
-                            scheduleWakeRestart(600L)
+                        if (wakeModeLoopActive && !lastSettings.micPaused &&
+                            error != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                            scheduleWakeRestart(if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 900L else 650L)
                             return
                         }
                         val msg = when (error) {
@@ -255,7 +262,7 @@ class VoiceEngine(
                         val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                             ?.firstOrNull().orEmpty().trim()
                         if (text.isBlank()) {
-                            if (isWakeCheck) scheduleWakeRestart(400L)
+                            if (wakeModeLoopActive && !lastSettings.micPaused) scheduleWakeRestart(500L)
                             else JarvisRuntimeState.setOrbState(OrbState.IDLE, "Ready")
                             return
                         }
@@ -268,18 +275,24 @@ class VoiceEngine(
 
                         if (isWakeCheck) {
                             val lower = text.lowercase(Locale.ROOT)
-                            val phrase = lastSettings.wakePhrase.lowercase(Locale.ROOT)
-                            if (lower.contains(phrase)) {
-                                val remainder = lower.substringAfter(phrase).trim()
+                            val wakePhrases = listOf(
+                                lastSettings.wakePhrase, "hey jarvis", "open jarvis", "ok jarvis", "jarvis"
+                            ).map { it.trim().lowercase(Locale.ROOT) }
+                                .filter { it.isNotBlank() }
+                                .distinct()
+                                .sortedByDescending { it.length }
+                            val matchedPhrase = wakePhrases.firstOrNull { lower.contains(it) }
+                            if (matchedPhrase != null) {
+                                val remainder = lower.substringAfter(matchedPhrase).trim()
                                 if (remainder.isNotBlank()) {
                                     JarvisRuntimeState.setLastTranscript(text)
                                     onRecognizedCommand(remainder)
                                 } else {
+                                    awaitingCommandAfterWake = true
                                     speak("Yes, I am listening.")
-                                    handler.postDelayed({ startSingleListen() }, 900L)
                                 }
                             } else {
-                                scheduleWakeRestart(300L)
+                                scheduleWakeRestart(350L)
                             }
                         } else {
                             JarvisRuntimeState.setLastTranscript(text)

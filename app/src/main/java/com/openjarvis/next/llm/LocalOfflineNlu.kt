@@ -25,6 +25,20 @@ object LocalOfflineNlu {
             )
         }
 
+        if (lower.contains("youtube") &&
+            (lower.contains("scroll up") || lower.contains("scroll down") ||
+                lower.contains("upar scroll") || lower.contains("neeche scroll"))) {
+            val direction = if (lower.contains("scroll down") || lower.contains("neeche scroll")) "down" else "up"
+            return ActionPlan(
+                intent = "OPEN_APP_AND_SCROLL",
+                reply = "Opening YouTube, then scrolling $direction.",
+                actions = listOf(
+                    PlannedAction(type = "OPEN_APP", targetApp = "com.google.android.youtube", target = "YouTube", description = "Open YouTube"),
+                    PlannedAction(type = "SCROLL", value = direction, description = "Scroll $direction in YouTube")
+                )
+            )
+        }
+
         // Remember preference / fact
         if (lower.startsWith("remember that ") || lower.startsWith("remember ") || lower.startsWith("yaad rakhna ")) {
             val fact = text.replaceFirst(Regex("(?i)^(hey\\s+jarvis|jarvis)[,\\s]*"), "")
@@ -91,12 +105,20 @@ object LocalOfflineNlu {
             )
         }
 
-        // WhatsApp message preparation
-        if (lower.contains("whatsapp") && (lower.contains("send") || lower.contains("message") || lower.contains("msg") || lower.contains("bhejo"))) {
+        // WhatsApp natural wording: "open WhatsApp contact Kamil type hello bhai kaise ho".
+        if (lower.contains("whatsapp") &&
+            (lower.contains("send") || lower.contains("message") || lower.contains("msg") ||
+                lower.contains("bhejo") || lower.contains("contact") || lower.contains(" type ") || lower.contains(" write "))) {
+            val naturalMatch = Regex(
+                """(?:open\s+)?whatsapp.*?contact\s+(.+?)\s+(?:type|write|say)\s+(.+)$""",
+                RegexOption.IGNORE_CASE
+            ).find(text)
             val toRegex = Regex("(?:to|ko)\\s+([a-zA-Z0-9\\s]{1,30}?)(?:\\s+(?:saying|that|msg|message|ki)\\s+(.+))?$")
             val match = toRegex.find(lower)
-            val recipient = match?.groupValues?.getOrNull(1)?.trim().orEmpty()
-            val body = match?.groupValues?.getOrNull(2)?.trim().orEmpty()
+            val recipient = naturalMatch?.groupValues?.getOrNull(1)?.trim()
+                ?: match?.groupValues?.getOrNull(1)?.trim().orEmpty()
+            val body = naturalMatch?.groupValues?.getOrNull(2)?.trim()
+                ?: match?.groupValues?.getOrNull(2)?.trim().orEmpty()
             return if (recipient.isBlank()) {
                 ActionPlan(
                     intent = "CLARIFY_WHATSAPP",
