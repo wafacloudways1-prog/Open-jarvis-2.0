@@ -142,8 +142,13 @@ class VoiceEngine(
     fun speak(text: String, interrupt: Boolean = true) {
         if (text.isBlank()) return
         JarvisRuntimeState.setLastReply(text)
-        if (!lastSettings.autoSpeakReplies) return
-        if (!ttsReady) return
+        if (!lastSettings.autoSpeakReplies || !ttsReady) {
+            if (awaitingCommandAfterWake && wakeModeLoopActive && !lastSettings.micPaused) {
+                awaitingCommandAfterWake = false
+                handler.postDelayed({ beginListening(isWakeCheck = false) }, 250L)
+            }
+            return
+        }
         if (interrupt) stopListening()
         val params = Bundle().apply {
             putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, lastSettings.ttsVolume.coerceIn(0.1f, 1.0f))
@@ -202,11 +207,11 @@ class VoiceEngine(
     private fun scheduleWakeRestart(delayMs: Long) {
         if (!wakeModeLoopActive || lastSettings.micPaused) return
         handler.postDelayed({
-            if (wakeModeLoopActive && !lastSettings.micPaused &&
-                JarvisRuntimeState.orbState.value != OrbState.SPEAKING &&
-                JarvisRuntimeState.orbState.value != OrbState.THINKING &&
-                JarvisRuntimeState.orbState.value != OrbState.EXECUTING
-            ) {
+            if (!wakeModeLoopActive || lastSettings.micPaused) return@postDelayed
+            val state = JarvisRuntimeState.orbState.value
+            if (state == OrbState.SPEAKING || state == OrbState.THINKING || state == OrbState.EXECUTING) {
+                scheduleWakeRestart(700L)
+            } else {
                 beginListening(isWakeCheck = true)
             }
         }, delayMs)
@@ -297,6 +302,7 @@ class VoiceEngine(
                         } else {
                             JarvisRuntimeState.setLastTranscript(text)
                             onRecognizedCommand(text)
+                            if (wakeModeLoopActive && !lastSettings.micPaused) scheduleWakeRestart(900L)
                         }
                     }
 
@@ -317,11 +323,15 @@ class VoiceEngine(
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, lastSettings.speechLocale.ifBlank { "en-IN" })
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 1000L)
+                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 900L)
+                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1400L)
             }
             speechRecognizer?.startListening(intent)
         }.onFailure { e ->
             JarvisRuntimeState.setMicActive(false)
             JarvisRuntimeState.setOrbState(OrbState.ERROR, "Mic failed: ${e.message}")
+            if (wakeModeLoopActive && !lastSettings.micPaused) scheduleWakeRestart(1500L)
         }
     }
 

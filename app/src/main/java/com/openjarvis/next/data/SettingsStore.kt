@@ -33,7 +33,7 @@ data class JarvisSettings(
     val voiceMatchEnabled: Boolean = false,
     // AI Provider
     val aiProvider: String = "GROQ", // GROQ, CUSTOM, OFFLINE
-    val groqModel: String = "openai/gpt-oss-20b",
+    val groqModel: String = "llama-3.1-8b-instant",
     val customBaseUrl: String = "https://openrouter.ai/api/v1",
     val customModel: String = "meta-llama/llama-3.1-8b-instruct:free",
     val offlineFallbackEnabled: Boolean = true,
@@ -64,7 +64,7 @@ class SettingsStore(private val context: Context) {
             micPaused = p[MIC_PAUSED] ?: false,
             voiceMatchEnabled = p[VOICE_MATCH_ENABLED] ?: false,
             aiProvider = p[AI_PROVIDER] ?: "GROQ",
-            groqModel = p[GROQ_MODEL]?.takeIf { it.isNotBlank() && it != "llama-3.3-70b-versatile" } ?: "openai/gpt-oss-20b",
+            groqModel = p[GROQ_MODEL]?.takeIf { it.isNotBlank() && it != "llama-3.3-70b-versatile" } ?: "llama-3.1-8b-instant",
             customBaseUrl = p[CUSTOM_BASE_URL] ?: "https://openrouter.ai/api/v1",
             customModel = p[CUSTOM_MODEL] ?: "meta-llama/llama-3.1-8b-instruct:free",
             offlineFallbackEnabled = p[OFFLINE_FALLBACK] ?: true,
@@ -95,7 +95,7 @@ class SettingsStore(private val context: Context) {
                 micPaused = p[MIC_PAUSED] ?: false,
                 voiceMatchEnabled = p[VOICE_MATCH_ENABLED] ?: false,
                 aiProvider = p[AI_PROVIDER] ?: "GROQ",
-                groqModel = p[GROQ_MODEL]?.takeIf { it.isNotBlank() && it != "llama-3.3-70b-versatile" } ?: "openai/gpt-oss-20b",
+                groqModel = p[GROQ_MODEL]?.takeIf { it.isNotBlank() && it != "llama-3.3-70b-versatile" } ?: "llama-3.1-8b-instant",
                 customBaseUrl = p[CUSTOM_BASE_URL] ?: "https://openrouter.ai/api/v1",
                 customModel = p[CUSTOM_MODEL] ?: "meta-llama/llama-3.1-8b-instruct:free",
                 offlineFallbackEnabled = p[OFFLINE_FALLBACK] ?: true,

@@ -100,6 +100,7 @@ class CloudLlmClient(private val secureStorage: SecureStorage) {
         val payload = buildJsonObject {
             put("model", JsonPrimitive(model))
             put("temperature", JsonPrimitive(0.2))
+            put("tool_choice", JsonPrimitive("none"))
             put("messages", messages)
             put("response_format", buildJsonObject {
                 put("type", JsonPrimitive("json_object"))
@@ -123,10 +124,12 @@ class CloudLlmClient(private val secureStorage: SecureStorage) {
                     )
                 }
                 val root = json.parseToJsonElement(body).jsonObject
-                val content = root["choices"]?.jsonArray
-                    ?.firstOrNull()?.jsonObject
-                    ?.get("message")?.jsonObject
-                    ?.get("content")?.jsonPrimitive?.content
+                val message = root["choices"]?.jsonArray?.firstOrNull()?.jsonObject?.get("message")?.jsonObject
+                    ?: return@withContext LlmResult(providerUsed = provider, error = "Empty AI response")
+                if (message["tool_calls"] != null) {
+                    return@withContext LlmResult(providerUsed = provider, error = "Model attempted an unsupported tool call; retry with the configured JSON-only model.")
+                }
+                val content = message["content"]?.jsonPrimitive?.content
                     ?: return@withContext LlmResult(providerUsed = provider, error = "Empty AI response")
 
                 val cleaned = content
