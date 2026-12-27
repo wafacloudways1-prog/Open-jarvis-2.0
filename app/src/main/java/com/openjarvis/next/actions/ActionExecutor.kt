@@ -277,8 +277,12 @@ class ActionExecutor(
 
     fun openSystemSetting(target: String): ExecutionResult {
         val (intent, note) = when (target.lowercase()) {
-            "wifi", "wi-fi" -> Intent(Settings.Panel.ACTION_WIFI) to
-                "Opened Wi-Fi panel (Android 10+ restricts ordinary apps from directly toggling Wi-Fi)."
+            "wifi", "wi-fi" -> Intent(
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q)
+                    android.provider.Settings.Panel.ACTION_WIFI
+                else
+                    Settings.ACTION_WIFI_SETTINGS
+            ) to "Opened Wi-Fi settings (Android 10+ restricts ordinary apps from directly toggling Wi-Fi)."
             "bluetooth" -> Intent(Settings.ACTION_BLUETOOTH_SETTINGS) to
                 "Opened Bluetooth settings (direct toggle restricted on modern Android)."
             "dnd", "do not disturb" -> Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS) to
