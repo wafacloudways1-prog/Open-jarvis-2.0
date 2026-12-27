@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">OPEN JARVIS 2.0</string>
+    <string name="accessibility_service_label">OPEN JARVIS Approved App Control</string>
+    <string name="accessibility_service_description">Allows OPEN JARVIS 2.0 to scroll, read exposed text, navigate, and tap elements ONLY inside applications you explicitly approve. Never interacts with unapproved apps, password fields, or lock screens.</string>
+    <string name="notification_listener_label">OPEN JARVIS Permitted Notifications</string>
+    <string name="orb_channel_name">Floating Holographic Orb</string>
+    <string name="orb_channel_description">Shows when the floating JARVIS orb overlay is active, with quick pause and emergency stop controls.</string>
+    <string name="routine_channel_name">Scheduled Routines</string>
+    <string name="routine_channel_description">Notifications for user-approved scheduled and location routines.</string>
+</resources>
